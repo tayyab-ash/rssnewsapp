@@ -1,43 +1,47 @@
-import styles from './ConfirmLogout.module.css'
-import { useContext } from "react";
-import { Link, useNavigate} from "react-router-dom";
-import userContext from "../../../UserContext";
+import { createContext, useContext, useState } from "react";
+import styles from "./ConfirmLogout.module.css";
+import { useAuth } from "../../../auth/AuthContext";
 
+const LogoutDialogContext = createContext(null);
+
+export function LogoutDialogProvider({ children }) {
+  const [isVisible, setIsVisible] = useState(false);
+  return (
+    <LogoutDialogContext.Provider value={{ isVisible, setIsVisible }}>
+      {children}
+    </LogoutDialogContext.Provider>
+  );
+}
+
+export const useLogoutDialog = () => useContext(LogoutDialogContext);
 
 function ConfirmLogout() {
-   const navigate = useNavigate()
+  const { isVisible, setIsVisible } = useLogoutDialog();
+  const { logout } = useAuth();
+  const close = () => setIsVisible(false);
 
-    const {isVisible, handleClose} = useContext(userContext);
-
-
-const handleLogout = ()=>{
-    localStorage.removeItem('token');
-
-    // Use history.replaceState to prevent navigation to previous pages
-    window.history.pushState(null, '', window.location.href);
-    window.addEventListener('popstate', handlePopState);
-
-    // Function to handle 'popstate' event
-    function handlePopState() {
-      window.history.pushState(null, '', window.location.href);
-      navigate('/');
-    }
-}
+  if (!isVisible) return <div />;
   return (
     <div>
-      {isVisible && (
-        <div id="logoutModel" onClick={handleClose} className={styles.logoutPopupModel}>
-          <div className={styles.logoutDialogBox}>
-            <p>Are you sure you want to logout?</p>
-            <div className={styles.confirmBtns}>
-                <Link to='/'>
-              <button onClick={handleLogout} className={styles.btnYes}>Yes</button>
-                </Link>
-              <button onClick={handleClose} className={styles.btnNo}>No</button>
-            </div>
+      <div id="logoutModel" onClick={close} className={styles.logoutPopupModel}>
+        <div className={styles.logoutDialogBox} onClick={(e) => e.stopPropagation()}>
+          <p>Are you sure you want to logout?</p>
+          <div className={styles.confirmBtns}>
+            <button
+              onClick={() => {
+                close();
+                logout();
+              }}
+              className={styles.btnYes}
+            >
+              Yes
+            </button>
+            <button onClick={close} className={styles.btnNo}>
+              No
+            </button>
           </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }

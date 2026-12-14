@@ -1,38 +1,35 @@
-import { useContext } from "react";
-import styles from "./TodayNews.module.css";
-import NewsComponent from "./NewsComponent";
-import userContext from "../../UserContext";
+import { useParams } from "react-router-dom";
+import ArticleList from "./ArticleList";
+import { useFolders, useSites } from "../../api/queries";
 
-
-function MainFeedPage() {
-  const { feedPageTitle, rssFeed } = useContext(userContext);
-  
-  
+// /home/feed/:siteId: one site's articles.
+export function FeedPage() {
+  const { siteId } = useParams();
+  const sites = useSites();
+  const site = sites.data && sites.data.find((s) => s.id === siteId);
   return (
-    <div>
-      <div>
-        <div className={`${styles.contentAreaHeading}`}>
-          <h2>{feedPageTitle[0]}</h2>
-          <p>{feedPageTitle[1]}</p>
-        </div>
-        <hr className="mt-4 z-n1 position-relative" />
-
-        <div>
-          {rssFeed.map((element) => {
-            return (
-              <NewsComponent
-                title={element.title}
-                description={element.description}
-                imageUrl={element.cover_image}
-                newsUrl={element.link}
-                pubDate={element.publish_date}
-              />
-            );
-          })}
-        </div>
-      </div>
-    </div>
+    <ArticleList
+      key={siteId}
+      title={site ? site.title : sites.isPending ? "" : "Feed"}
+      subtitle={site ? site.description : ""}
+      filter={{ site: siteId }}
+      emptyText="This feed has no articles from the last 30 days."
+    />
   );
 }
 
-export default MainFeedPage;
+// /home/folder/:folderId: articles from every site in one folder.
+export function FolderPage() {
+  const { folderId } = useParams();
+  const folders = useFolders();
+  const folder = folders.data && folders.data.find((f) => f.id === folderId);
+  return (
+    <ArticleList
+      key={folderId}
+      title={folder ? folder.name : folders.isPending ? "" : "Folder"}
+      subtitle={folder ? `${folder.sites.length} ${folder.sites.length === 1 ? "feed" : "feeds"}` : ""}
+      filter={{ folder: folderId }}
+      emptyText="Nothing here yet. Follow a site in this folder to see its articles."
+    />
+  );
+}

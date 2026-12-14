@@ -1,172 +1,135 @@
-import { API_URL } from "../../../../config";
-import { useState, useEffect, useContext } from "react";
+import { useState } from "react";
+import { useParams } from "react-router-dom";
 import styles from "./Siteslist.module.css";
-import userContext from "../../../../UserContext";
+import { useCreateFolder, useFolders, useFollowSite, useSites } from "../../../../api/queries";
+
+// Asks which folder to follow a site in, or makes a new folder for it.
+function FollowPopup({ site, folders, onClose }) {
+  const follow = useFollowSite();
+  const createFolder = useCreateFolder();
+  const [folderName, setFolderName] = useState("");
+  const [message, setMessage] = useState(null);
+
+  const followIn = (folder) =>
+    follow.mutate(
+      { folderId: folder.id, siteId: site.id },
+      {
+        onSuccess: () => setMessage({ ok: true, text: `Following ${site.title} in ${folder.name}.` }),
+        onError: (error) => setMessage({ ok: false, text: error.message }),
+      }
+    );
+
+  const createAndFollow = (e) => {
+    e.preventDefault();
+    createFolder.mutate(folderName, {
+      onSuccess: (folder) => {
+        setFolderName("");
+        followIn(folder);
+      },
+      onError: (error) =>
+        setMessage({ ok: false, text: error.fieldErrors().name || error.message }),
+    });
+  };
+
+  const busy = follow.isPending || createFolder.isPending;
+
+  return (
+    <div className={styles.popupContainer} onClick={onClose}>
+      <div className={styles.popup} onClick={(e) => e.stopPropagation()}>
+        <p className={styles.popupTitle}>Follow {site.title} in</p>
+        <ul>
+          {folders.map((folder) => {
+            const already = folder.sites.some((s) => s.id === site.id);
+            return (
+              <li
+                key={folder.id}
+                className={already ? styles.followed : ""}
+                onClick={() => !already && !busy && followIn(folder)}
+              >
+                <span>{folder.name}</span>
+                <i className={`fa-solid ${already ? "fa-check" : "fa-plus"}`}></i>
+              </li>
+            );
+          })}
+        </ul>
+        <hr />
+        <span>{folders.length ? "or create a new folder" : "Create a folder for it"}</span>
+        <hr />
+        <form onSubmit={createAndFollow}>
+          <input
+            id="name"
+            name="name"
+            type="text"
+            value={folderName}
+            maxLength={50}
+            onChange={(e) => setFolderName(e.target.value)}
+            placeholder="Topic, type, etc"
+          />
+          <button type="submit" className={`${styles.createBtn}`} disabled={busy || !folderName.trim()}>
+            Create New Folder
+          </button>
+        </form>
+        {message && (
+          <p className={message.ok ? styles.messageOk : styles.messageError}>{message.text}</p>
+        )}
+        <button className={`${styles.closeBtn}`} onClick={onClose}>
+          Close
+        </button>
+      </div>
+    </div>
+  );
+}
 
 function Siteslist() {
-  const { currentKey, folders, folderName,
-    setFolderName,
-    handleSubmit,
-    handleInputChange2 } = useContext(userContext);
+  const { categoryKey } = useParams();
+  const sites = useSites(categoryKey);
+  const folders = useFolders();
+  const [followingSite, setFollowingSite] = useState(null);
 
-  const [sites, setsites] = useState([]);
-  const [isPopupVisible, setIsPopupVisible] = useState(false);
-  const [siteData, setSiteData] = useState([]);
-  const [folderKey, setFolderKey] = useState(null);
+  const followedIds = new Set((folders.data || []).flatMap((f) => f.sites.map((s) => s.id)));
 
-  // Function that fetches the sites list from Database and filter them according to on which catagory user Clicks ... i.e if user clicks on the Tech catagory it will fetch the sites and filter out only the sites with the 'tech' key attribute.
-  const fetchSites = async () => {
-    try {
-      const response = await fetch(
-        `${API_URL}/api/sites/fetchsites`
-      );
-      const data = await response.json();
-      const mainData = data["0"];
-      const filteredSites = mainData.sites.filter(
-        (element) => element.key === currentKey
-      );
-      setsites(filteredSites);
-    } catch (error) {
-      console.error("Error fetching sites:", error);
-    }
-  };
-
-  // Current Key stores the key of the catagories.
-  // this function refreshes the current key on each render.
-  useEffect(() => {
-    if (currentKey !== null) {
-      localStorage.setItem("currentKey", currentKey);
-    }
-    fetchSites();
-    // eslint-disable-next-line
-  }, [currentKey]);
-
-  // Function to add new Feed Site item in the Folders created by user
-  const handleAddItem = async () => {
-    try {
-      const response = await fetch(`${API_URL}/api/items/additem`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          items: [
-            {
-              key: siteData[0],
-              title: siteData[1],
-              siteLink: siteData[2],
-              siteDesc: siteData[3],
-              iconLink: siteData[4],
-              rssLink: siteData[5],
-              folder: folderKey,
-            },
-          ],
-        }),
-      });
-      if (!response.ok) {
-        throw new Error(`HTTP error! Status: ${response.status}`);
-      }
-      setFolderName("");
-    } catch (error) {
-      console.error("Error adding Item:", error);
-    }
-  };
-
-  //Toggles the popup window when creating a new folder from the feeds
-  const togglePopup = () => {
-    setIsPopupVisible(!isPopupVisible);
-  };
+  let list;
+  if (sites.isPending) {
+    list = <p>Loading...</p>;
+  } else if (sites.isError) {
+    list = <p>{sites.error.status === 404 ? "There is no such category." : sites.error.message}</p>;
+  } else if (!sites.data.length) {
+    list = <p>No sites in this category yet.</p>;
+  } else {
+    list = sites.data.map((site) => (
+      <div className={`${styles.siteCard} col-lg-8`} key={site.id}>
+        <div className={`${styles.cardInner}`}>
+          <div className={`${styles.siteTitlediv}`}>
+            <div className={`${styles.siteImg}`}>
+              <img src={site.iconUrl} alt="" width={50} />
+            </div>
+            <div className={`${styles.siteTitle}`}>
+              <h5>{site.title}</h5>
+              <span>{site.siteUrl}</span>
+              <p>{site.description}</p>
+            </div>
+          </div>
+          <div className={`${styles.followBtn}`}>
+            <button onClick={() => setFollowingSite(site)} disabled={!folders.data}>
+              {followedIds.has(site.id) ? "Following" : "Follow"}
+            </button>
+          </div>
+        </div>
+      </div>
+    ));
+  }
 
   return (
     <div>
-      <div className={``}>
-        {isPopupVisible && (
-          <div className={styles.popupContainer}>
-            <div className={styles.popup}>
-              <ul>
-                {folders.map((element) => {
-                  return (
-                    <li
-                      onClick={() => {
-                        setFolderKey([element._id]);
-                        handleAddItem();
-                      }}
-                      key={element._id}
-                    >
-                      <span>{element.name}</span>
-                      <i
-                        onClick={() => setFolderKey([element._id])}
-                        className="fa-solid fa-plus"
-                      ></i>
-                    </li>
-                  );
-                })}
-              </ul>
-              <hr />
-              <span>or create a new folder</span>
-              <hr />
-              <input
-                id="name"
-                name="name"
-                type="text"
-                value={folderName}
-                onChange={handleInputChange2}
-                placeholder="Topic, type, etc"
-              />
-              <button onClick={handleSubmit} className={`${styles.createBtn}`}>
-                Create New Folder
-              </button>
-              <button className={`${styles.closeBtn}`} onClick={togglePopup}>
-                Close
-              </button>
-            </div>
-          </div>
+      <div>
+        {followingSite && folders.data && (
+          <FollowPopup
+            site={followingSite}
+            folders={folders.data}
+            onClose={() => setFollowingSite(null)}
+          />
         )}
-
-        <div className={`${styles.sitesContainer} row g-3`}>
-          {sites && sites.length > 0 ? (
-            sites.map((element) => {
-              return (
-                <div
-                  className={`${styles.siteCard} col-lg-8`}
-                  key={element._id}
-                >
-                  <div className={`${styles.cardInner}`}>
-                    <div className={`${styles.siteTitlediv}`}>
-                      <div className={`${styles.siteImg}`}>
-                        <img src={element.iconLink} alt="img" width={50} />
-                      </div>
-                      <div className={`${styles.siteTitle}`}>
-                        <h5>{element.title}</h5>
-                        <span>{element.siteLink}</span>
-                        <p>{element.siteDesc}</p>
-                      </div>
-                    </div>
-                    <div className={`${styles.followBtn}`}>
-                      <button
-                        onClick={() => {
-                          setSiteData([
-                            element.key,
-                            element.title,
-                            element.siteLink,
-                            element.siteDesc,
-                            element.iconLink,
-                            element.rssLink,
-                          ]);
-                          togglePopup();
-                        }}
-                      >
-                        Follow
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              );
-            })
-          ) : (
-            <p>Loading...</p>
-          )}
-        </div>
+        <div className={`${styles.sitesContainer} row g-3`}>{list}</div>
       </div>
     </div>
   );

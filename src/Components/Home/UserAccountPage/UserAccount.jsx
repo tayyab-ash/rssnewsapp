@@ -1,10 +1,11 @@
 import styles from "./UserAccount.module.css";
 
-import { useContext } from "react";
-import userContext from "../../../UserContext";
+import { useAuth } from "../../../auth/AuthContext";
+import { useLogoutDialog } from "./ConfirmLogout";
 
 function UserAccount() {
-  const { setIsVisible, userData } = useContext(userContext);
+  const { user } = useAuth();
+  const { setIsVisible } = useLogoutDialog();
   return (
     <div>
       
@@ -25,7 +26,8 @@ function UserAccount() {
               </div>
             </div>
             <div className={`${styles.userDetail} col-lg-6 mt-4`}>
-              <form action="">
+              {/* Saving changes comes in Phase 5; until then the form does nothing. */}
+              <form onSubmit={(e) => e.preventDefault()}>
                 <label className={` form-label mb-2`} htmlFor="name">
                   Name
                 </label>
@@ -33,18 +35,20 @@ function UserAccount() {
                   id="name"
                   type="text"
                   name="name"
-                  defaultValue={userData.fname}
+                  key={user ? user.id : "loading"}
+                  defaultValue={user ? `${user.firstName} ${user.lastName}` : ""}
                   className={`${styles["form-control"]} form-control`}
                 />
 
-                <label className={` form-label mt-4 mb-2`} htmlFor="name">
+                <label className={` form-label mt-4 mb-2`} htmlFor="email">
                   Email Address
                 </label>
                 <input
                   id="email"
                   type="email"
                   name="email"
-                  defaultValue={userData.email}
+                  key={user ? `${user.id}-email` : "loading-email"}
+                  defaultValue={user ? user.email : ""}
                   className={`${styles["form-control"]} form-control`}
                 />
                 <button>Save Changes</button>

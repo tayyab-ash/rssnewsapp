@@ -115,3 +115,13 @@
     border: 1px solid var(--primaryYellow);
 }
 
+
+.status {
+    margin-top: 2rem;
+    font-size: 14px;
+    color: var(--gray2);
+}
+
+.news button:disabled {
+    opacity: 0.6;
+}

@@ -1,4 +1,4 @@
-import { useContext, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import hdrstyles from "./Header.module.css";
 import { NavLink, Link, useLocation } from "react-router-dom";
 import themeContext from "../Context/Theme/ThemeContext";
@@ -39,26 +39,28 @@ function Header() {
     }
   };
 
-  //This function hides the mobile navigation menu when clicked on the body
-  const handleBodyClick = (event) => {
-    const navico = document.getElementById('navIco');
-    const mobnav = document.getElementById('mobNav');
-    if (navico && !navico.contains(event.target) && !mobnav.contains(event.target) ) {
-      setnavShow("navHidden");
-    }
-  };
-  document.body.addEventListener("click", handleBodyClick);
-
-  const body = document.body;
-  body.onscroll = () => {
-    if (window.scrollY >= 0 && window.scrollY <= 20) {
-      setHeader(false);
-      setmTop("");
-    } else {
-      setHeader(true);
-      setmTop("mt-0");
-    }
-  };
+  // Hides the mobile menu on a click outside it, and changes the header once
+  // the page scrolls. Added once and removed when the header goes away.
+  useEffect(() => {
+    const handleBodyClick = (event) => {
+      const navico = document.getElementById("navIco");
+      const mobnav = document.getElementById("mobNav");
+      if (navico && mobnav && !navico.contains(event.target) && !mobnav.contains(event.target)) {
+        setnavShow("navHidden");
+      }
+    };
+    const handleScroll = () => {
+      const atTop = window.scrollY <= 20;
+      setHeader(!atTop);
+      setmTop(atTop ? "" : "mt-0");
+    };
+    document.body.addEventListener("click", handleBodyClick);
+    window.addEventListener("scroll", handleScroll);
+    return () => {
+      document.body.removeEventListener("click", handleBodyClick);
+      window.removeEventListener("scroll", handleScroll);
+    };
+  }, []);
 
   return (
     <div>

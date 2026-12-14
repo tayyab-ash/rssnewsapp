@@ -190,3 +190,30 @@
   .createBtn:hover, .closeBtn:hover{
     background-color: var(--bodyDark2);
   }
+.popupTitle {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 12px;
+}
+
+.popup ul li.followed {
+    cursor: default;
+    color: var(--primaryYellow);
+}
+
+.messageOk, .messageError {
+    margin: 12px 0 0;
+    font-size: 14px;
+}
+
+.messageOk {
+    color: var(--primaryYellow);
+}
+
+.messageError {
+    color: #f63c3c;
+}
+
+.createBtn:disabled {
+    opacity: 0.6;
+}

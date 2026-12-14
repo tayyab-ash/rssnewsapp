@@ -349,3 +349,23 @@
     right: 0px;
 }
 
+
+.formError {
+    color: #f63c3c;
+    font-size: 14px;
+    margin-top: 8px;
+}
+
+.createFolderSidebarInner button:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.feedList .folderName ul .activeLink,
+.feedList .folderName ul .activeLink li {
+    color: var(--primaryYellow);
+}
+
+.feedList .folderName ul li > div a {
+    color: inherit;
+}

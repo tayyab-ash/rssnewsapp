@@ -1,8 +1,8 @@
-import { API_URL } from "../../config";
 import loginstyle from "./Login.module.css";
 import logo from "../Landingpage/images/Black and White Monogram Business Logo.png";
 import AOS from "aos";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "../../auth/AuthContext";
 import "aos/dist/aos.css";
 
 import { useEffect, useContext, useState } from "react";
@@ -10,9 +10,16 @@ import themeContext from "../Context/Theme/ThemeContext";
 
 function Login() {
   const [credentials, setcredentials] = useState({ email: "", password: "" });
-  const [checkCredential, setcheckCredential] = useState('')
+  const [errorText, setErrorText] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   const navigate = useNavigate();
+  const location = useLocation();
+  const { login, isLoggedIn } = useAuth();
+  const from = location.state?.from?.pathname?.startsWith("/home")
+    ? location.state.from.pathname
+    : "/home";
+  const expired = location.state?.expired;
 
   const mode = useContext(themeContext);
   AOS.init();
@@ -29,32 +36,22 @@ function Login() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setSubmitting(true);
+    setErrorText("");
     try {
-      const response = await fetch(`${API_URL}/api/auth/login`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          email: credentials.email,
-          password: credentials.password,
-        }),
-      });
-      const json = await response.json();
-      if (json.success) {
-        localStorage.setItem("token", json.authToken);
-        navigate("/home");
-      } else {
-        setcheckCredential('wrongCred')     
-      }
+      await login(credentials.email, credentials.password);
+      navigate(from, { replace: true });
     } catch (error) {
-      console.error("There was an error with the fetch operation:", error);
+      setErrorText(error.status === 401 ? "*Incorrect email or password" : error.message);
+      setSubmitting(false);
     }
   };
 
   const onChange = (e) => {
     setcredentials({ ...credentials, [e.target.name]: e.target.value });
   };
+
+  if (isLoggedIn && !submitting) return <Navigate to="/home" replace />;
 
   return (
     <div>
@@ -126,6 +123,8 @@ function Login() {
                   name="email"
                   value={credentials.email}
                   onChange={onChange}
+                  autoComplete="email"
+                  required
                 />
               </div>
               <div className="">
@@ -142,13 +141,15 @@ function Login() {
                   name="password"
                   value={credentials.password}
                   onChange={onChange}
+                  autoComplete="current-password"
+                  required
                 />
 
                 <label
-                  className={`${`${loginstyle.wrong}`} ${loginstyle[checkCredential]} form-label mb-1`}
-                  htmlFor=""
+                  className={`${`${loginstyle.wrong}`} ${errorText || expired ? loginstyle.wrongCred : ""} form-label mb-1`}
+                  role={errorText ? "alert" : undefined}
                 >
-                  *Incorrect email or password
+                  {errorText || (expired ? "Your login has expired. Log in again." : "*Incorrect email or password")}
                 </label>
               </div>
               <div className={``}>
@@ -183,6 +184,7 @@ function Login() {
                     mode.theme === "dark" ? loginstyle.btnDark : ""
                   } $ w-100`}
                   type="submit"
+                  disabled={submitting}
                 >
                   Login
                 </button>
@@ -191,7 +193,7 @@ function Login() {
                 <span className={`${loginstyle.labeltxt}`}>or</span>
               </div>
               <div className={`${loginstyle.gbutton} mt-2`}>
-                <button className={`${loginstyle.googlebtn} w-100`}>
+                <button type="button" className={`${loginstyle.googlebtn} w-100`}>
                   Continue with Google
                 </button>
               </div>

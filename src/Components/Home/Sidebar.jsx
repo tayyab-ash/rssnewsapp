@@ -2,7 +2,7 @@ import styles from "./Sidebar.module.css";
 import { Link, useLocation } from "react-router-dom";
 import { useContext, useState, useEffect } from "react";
 import themeContext from "../Context/Theme/ThemeContext";
-import userContext from "../../UserContext";
+import { useCreateFolder, useFolders } from "../../api/queries";
 
 //Images
 import home from "./images/home.png";
@@ -24,18 +24,18 @@ function Sidebar() {
   const shrink = useContext(themeContext);
   const [activeItem, setactiveItem] = useState('/home')
   const location = useLocation()
-  const {
-    ExtendSidebar,
-    setExtendSidebar,
-    CRFboxState,
-    CRFlist,
-    folders,
-    setCurrentFeed,
-    setfeedPageTitle,
-    folderName,
-    handleSubmit,
-    handleInputChange2
-  } = useContext(userContext);
+  const [ExtendSidebar, setExtendSidebar] = useState(
+    () => JSON.parse(localStorage.getItem("Sidebar")) || false
+  );
+  const foldersQuery = useFolders();
+  const folders = foldersQuery.data || [];
+  const hasFolders = folders.length > 0;
+  // Before the folders load, show neither the prompt nor the list.
+  const CRFboxState = foldersQuery.isPending || hasFolders ? "CRFhidden" : "";
+  const CRFlist = hasFolders ? "" : "CRFhidden";
+
+  const createFolder = useCreateFolder();
+  const [folderName, setFolderName] = useState("");
 
   // State mannaging the create folder sidebar
   const [extendCreateFolder, setextendCreateFolder] = useState(null);
@@ -51,7 +51,18 @@ function Sidebar() {
       setextendCreateFolder("showCreateFolderSidebar");
     } else {
       setextendCreateFolder(null);
+      createFolder.reset();
     }
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    createFolder.mutate(folderName, {
+      onSuccess: () => {
+        setFolderName("");
+        setextendCreateFolder(null);
+      },
+    });
   };
 
   // Function that hides or shows the list of websites in the folders.
@@ -81,20 +92,28 @@ function Sidebar() {
           >
             <i className="fa-solid fa-xmark"></i>
           </div>
-          <div className={`${styles.createFolderSidebarInner}`}>
+          <form className={`${styles.createFolderSidebarInner}`} onSubmit={handleSubmit}>
             <h2>Create new folder</h2>
             <div className={`${styles.inputArea}`}>
-              <label htmlFor="">Title</label>
+              <label htmlFor="folderTitle">Title</label>
               <input
                 id="folderTitle"
                 type="text"
                 placeholder="Topic, type, etc"
                 value={folderName}
-                onChange={handleInputChange2}
+                maxLength={50}
+                onChange={(e) => setFolderName(e.target.value)}
               />
             </div>
-            <button onClick={handleSubmit}>Create</button>
-          </div>
+            {createFolder.isError && (
+              <p className={styles.formError}>
+                {createFolder.error.fieldErrors().name || createFolder.error.message}
+              </p>
+            )}
+            <button type="submit" disabled={createFolder.isPending || !folderName.trim()}>
+              Create
+            </button>
+          </form>
         </div>
 
         <div className={styles.sidebar}>
@@ -185,7 +204,7 @@ function Sidebar() {
                   <div>
                     {folders.map((element) => {
                       return (
-                        <div key={element._id}>
+                        <div key={element.id}>
                           <li>
                             <div>
                               <img
@@ -193,11 +212,18 @@ function Sidebar() {
                                 onClick={(e) => {
                                   e.preventDefault();
                                   e.stopPropagation();
-                                  webListHidden(element._id);
+                                  webListHidden(element.id);
                                 }}
                                 alt=""
                               />
-                              {element.name}
+                              <Link
+                                to={`/home/folder/${element.id}`}
+                                className={
+                                  location.pathname === `/home/folder/${element.id}` ? styles.activeLink : ""
+                                }
+                              >
+                                {element.name}
+                              </Link>
                             </div>
                             
                             <i
@@ -212,26 +238,21 @@ function Sidebar() {
 
                           <ul
                             className={`${styles.websitesList} ${
-                              hiddenState[element._id]
+                              hiddenState[element.id]
                                 ? styles.websitesHidden
                                 : ""
                             }`}
                           >
-                            {element.items.map((item) => {
+                            {element.sites.map((item) => {
                               return (
-                                <Link to={`/home/${item.title}`}>
+                                <Link to={`/home/feed/${item.id}`} key={item.id}>
                                   <li
-                                    onClick={() => {
-                                      setfeedPageTitle([
-                                        item.title,
-                                        item.siteDesc,
-                                      ]);
-                                      setCurrentFeed(item.title);
-                                    }}
-                                    key={item._id}
+                                    className={
+                                      location.pathname === `/home/feed/${item.id}` ? styles.activeLink : ""
+                                    }
                                   >
                                     <img
-                                      src={item.iconLink}
+                                      src={item.iconUrl}
                                       alt=""
                                       width={20}
                                     />

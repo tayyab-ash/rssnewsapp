@@ -1,8 +1,8 @@
-import { API_URL } from "../../config";
 import loginstyle from "./Login.module.css";
 import logo from "../Landingpage/images/Black and White Monogram Business Logo.png";
 import { useEffect } from "react";
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { useAuth } from "../../auth/AuthContext";
 import AOS from "aos";
 import "aos/dist/aos.css";
 import { useContext, useState } from "react";
@@ -25,31 +25,50 @@ function Signup() {
 
 
     const [credentials, setcredentials] = useState({fname: "", lname: "", email: "", password: "", cpassword: "" });
+    const [accepted, setAccepted] = useState(false);
+    const [errors, setErrors] = useState({});
+    const [submitting, setSubmitting] = useState(false);
     const navigate = useNavigate();
+    const { signup, isLoggedIn } = useAuth();
 
     const handleSubmit = async (e) => {
       e.preventDefault();
-      const {fname, lname, email, password} = credentials
+      const { fname, lname, email, password, cpassword } = credentials;
+      const problems = {};
+      if (password !== cpassword) problems.cpassword = "The passwords do not match.";
+      if (!accepted) problems.terms = "Accept the terms and conditions to continue.";
+      setErrors(problems);
+      if (Object.keys(problems).length) return;
+
+      setSubmitting(true);
       try {
-        const response = await fetch(`${API_URL}/api/auth/createuser`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({fname, lname, email, password}),
-        });
-        const json = await response.json();
-          localStorage.setItem("token", json.authtoken);
-        
-          navigate("/home");
+        await signup({ firstName: fname, lastName: lname, email, password });
+        navigate("/home", { replace: true });
       } catch (error) {
-        console.error("There was an error with the fetch operation:", error);
+        const fields = error.fieldErrors();
+        setErrors({
+          fname: fields.firstName,
+          lname: fields.lastName,
+          email: fields.email || (error.status === 409 ? error.message : undefined),
+          password: fields.password,
+          form: Object.keys(fields).length || error.status === 409 ? undefined : error.message,
+        });
+        setSubmitting(false);
       }
     };
 
     const onChange = (e) => {
       setcredentials({ ...credentials, [e.target.name]: e.target.value });
     };
+
+    const fieldError = (name) =>
+      errors[name] ? (
+        <label className={`${loginstyle.wrong} ${loginstyle.wrongCred} form-label mb-0`} role="alert">
+          {errors[name]}
+        </label>
+      ) : null;
+
+  if (isLoggedIn && !submitting) return <Navigate to="/home" replace />;
 
   return (
     <div>
@@ -120,7 +139,10 @@ function Signup() {
                   name="fname"
                   className={`${loginstyle["form-control"]} form-control`}
                   onChange={onChange}
+                  autoComplete="given-name"
+                  required
                 />
+                {fieldError("fname")}
               </div>
                 
    
@@ -134,11 +156,13 @@ function Signup() {
                 <input
                 id="lname"
                 name="lname"
-                  typeof="text"
                   className={`${loginstyle["form-control"]} form-control`}
                   type="text"
                   onChange={onChange}
+                  autoComplete="family-name"
+                  required
                 />
+                {fieldError("lname")}
 
               </div>
               </div>
@@ -157,9 +181,11 @@ function Signup() {
                   type="password"
                   className={`${loginstyle["form-control"]} form-control`}
                   onChange={onChange}
+                  minLength={8}
+                  autoComplete="new-password"
                   required
-                  minLength={5}
                 />
+                {fieldError("password")}
               </div>
 
                 {/* CONFIRM PASSWORD */}
@@ -176,7 +202,10 @@ function Signup() {
                   type="password"
                   className={`${loginstyle["form-control"]} form-control`}
                   onChange={onChange}
+                  autoComplete="new-password"
+                  required
                 />
+                {fieldError("cpassword")}
               </div>
               
               {/* EMAIL */}
@@ -193,13 +222,18 @@ function Signup() {
                   type="email"
                   className={`${loginstyle["form-control"]} form-control`}
                   onChange={onChange}
+                  autoComplete="email"
+                  required
                 />
+                {fieldError("email")}
               </div>
               
 
               <div className="form-check m-lg-3">
                 <input
                   type="checkbox"
+                  checked={accepted}
+                  onChange={(e) => setAccepted(e.target.checked)}
                   className={`${loginstyle["form-check-input"]} form-check-input`}
                   id="dropdownCheck"
                 />
@@ -209,9 +243,11 @@ function Signup() {
                 >
                   I have accepted the  <a className={`${loginstyle.linktxt} ${mode.theme === "dark"? loginstyle.linktxtDark:""}`} href="/">Terms & Conditions</a>
                 </label>
+                <div>{fieldError("terms")}</div>
               </div>
               <div className="mt-3">
-                <button className={`${loginstyle.loginbtn} ${mode.theme === "dark"? loginstyle.btnDark:""} w-100`}>
+                {fieldError("form")}
+                <button type="submit" disabled={submitting} className={`${loginstyle.loginbtn} ${mode.theme === "dark"? loginstyle.btnDark:""} w-100`}>
                   Signup
                 </button>
               </div>
@@ -219,7 +255,7 @@ function Signup() {
                 <span className={`${loginstyle.labeltxt}`}>or</span> 
               </div>
               <div className={`${loginstyle.gbutton} mt-3`}>
-                <button className={`${loginstyle.googlebtn} w-100`}>
+                <button type="button" className={`${loginstyle.googlebtn} w-100`}>
                     Continue with Google
                 </button>
               </div>

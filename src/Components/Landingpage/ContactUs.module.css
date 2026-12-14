@@ -108,3 +108,21 @@
     box-shadow: none;
     border-width: 1.5px;
 }
+.error, .sent {
+    margin: 6px 0;
+    font-family: "Open Sans", sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.error {
+    color: #f63c3c;
+}
+
+.sent {
+    color: var(--primaryYellow);
+}
+
+.contactbtn:disabled {
+    opacity: 0.6;
+}

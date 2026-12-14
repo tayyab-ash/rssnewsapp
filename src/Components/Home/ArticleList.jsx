@@ -2,11 +2,16 @@ import { Link } from "react-router-dom";
 import styles from "./TodayNews.module.css";
 import NewsComponent from "./NewsComponent";
 import personalize from "./images/Personalization-rafiki.png";
-import { useArticles } from "../../api/queries";
 
-// A page heading and a list of articles, loaded 20 at a time.
-function ArticleList({ title, subtitle, filter, emptyText }) {
-  const articles = useArticles(filter);
+// A page heading and a list of articles, loaded 20 at a time. `articles` comes
+// from useArticles or useSavedArticles.
+function ArticleList({
+  title,
+  subtitle,
+  articles,
+  emptyText,
+  emptyLink = { to: "/home/discover", text: "Discover feeds" },
+}) {
   const items = articles.data ? articles.data.pages.flatMap((page) => page.articles) : [];
 
   let body;
@@ -24,8 +29,8 @@ function ArticleList({ title, subtitle, filter, emptyText }) {
       <div className={styles.news}>
         <img src={personalize} alt="" />
         <p>{emptyText}</p>
-        <Link to="/home/discover">
-          <button>Discover feeds</button>
+        <Link to={emptyLink.to} className={styles.linkButton}>
+          {emptyLink.text}
         </Link>
       </div>
     );

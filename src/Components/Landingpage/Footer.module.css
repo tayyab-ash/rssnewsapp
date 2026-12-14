@@ -17,19 +17,6 @@
     padding-bottom: 6rem;
     /* border-top: 1px solid rgb(50, 50, 50); */
 }
-.sociallinks{
-    display: flex;
-    margin-bottom: 2rem;
-}
-.sociallinks img{
-    width: 30px;
-    margin-right: 4px;
-}
-
-.img{
-    filter: invert();
-}
-
 .widget{
     margin-bottom: 30px;
 }
@@ -72,7 +59,7 @@
     margin-bottom: 6px;
     display: block;
 }
-.links a{
+.links a, .links span{
     text-decoration: none;
     color: #999999;
     font-size: 14px;
@@ -84,7 +71,7 @@
 .links a:hover{
     color: black;
 }
-.linksDark a{
+.linksDark a, .linksDark span{
     color: var(--gray3) !important;
 }
 .linksDark a:hover{

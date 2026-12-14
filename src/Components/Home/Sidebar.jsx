@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useContext, useState, useEffect } from "react";
 import themeContext from "../Context/Theme/ThemeContext";
 import { useCreateFolder, useFolders } from "../../api/queries";
+import SidebarFolder from "./SidebarFolder";
 
 //Images
 import home from "./images/home.png";
@@ -16,13 +17,10 @@ import Readlater from "./images/Read later.png";
 import Readlater2 from "./images/Read later2.png";
 import Pins from "./images/Pins.png";
 import Pins2 from "./images/Pins2.png";
-import log from "./images/log.png";
 import list from "./images/list.png";
-import drpdown from "./images/down-arrow.png";
 
 function Sidebar() {
   const shrink = useContext(themeContext);
-  const [activeItem, setactiveItem] = useState('/home')
   const location = useLocation()
   const [ExtendSidebar, setExtendSidebar] = useState(
     () => JSON.parse(localStorage.getItem("Sidebar")) || false
@@ -140,7 +138,7 @@ function Sidebar() {
           </div>
           <div className={`${styles.imgContainer}`}>
             <Link to="/home/discover">
-              <img onClick={()=> setactiveItem('/home/discover')}  src={location.pathname === '/home/discover' ? rss2:rss} alt="feed" />
+              <img src={location.pathname.startsWith('/home/discover') ? rss2:rss} alt="feed" />
             </Link>
           </div>
           <div className={`${styles.imgContainer} mb-5`}>
@@ -162,23 +160,20 @@ function Sidebar() {
                 <Link to="/home"
                 
                 >
-                  <li className={`${location.pathname === '/home'? styles.activeItem:""}`}
-                onClick={()=>setactiveItem('/home')}>
-                    <img src={activeItem === '/home'? Today2: Today} alt="" /> Today
+                  <li className={`${location.pathname === '/home'? styles.activeItem:""}`}>
+                    <img src={location.pathname === '/home'? Today2: Today} alt="" /> Today
                   </li>
                 </Link>
 
                 <Link to="/home/readlater">
-                  <li className={`${location.pathname === '/home/readlater'? styles.activeItem:""}`}
-                onClick={()=>setactiveItem('/home/readlater')}>
-                    <img src={activeItem === '/home/readlater'? Readlater2: Readlater} alt="" /> Read Later
+                  <li className={`${location.pathname === '/home/readlater'? styles.activeItem:""}`}>
+                    <img src={location.pathname === '/home/readlater'? Readlater2: Readlater} alt="" /> Read Later
                   </li>
                 </Link>
 
                 <Link to="/home/pins">
-                <li className={`${location.pathname === '/home/pins'? styles.activeItem:""}`}
-                onClick={()=>setactiveItem('/home/pins')}>
-                  <img src={activeItem === '/home/pins'? Pins2: Pins} alt="" /> Pins
+                <li className={`${location.pathname === '/home/pins'? styles.activeItem:""}`}>
+                  <img src={location.pathname === '/home/pins'? Pins2: Pins} alt="" /> Pins
                 </li>
                 </Link>
                 
@@ -197,81 +192,26 @@ function Sidebar() {
             <div className={`${styles.feedList} ${styles[CRFlist]}`}>
               <div className={`${styles.folderName}`}>
                 <ul>
-                  <li className={`d-flex`}>
-                    <img src={list} alt="" />
-                    All
+                  <li>
+                    <div>
+                      <img src={list} alt="" />
+                      <Link
+                        to="/home/all"
+                        className={location.pathname === "/home/all" ? styles.activeLink : ""}
+                      >
+                        All
+                      </Link>
+                    </div>
                   </li>
                   <div>
-                    {folders.map((element) => {
-                      return (
-                        <div key={element.id}>
-                          <li>
-                            <div>
-                              <img
-                                src={drpdown}
-                                onClick={(e) => {
-                                  e.preventDefault();
-                                  e.stopPropagation();
-                                  webListHidden(element.id);
-                                }}
-                                alt=""
-                              />
-                              <Link
-                                to={`/home/folder/${element.id}`}
-                                className={
-                                  location.pathname === `/home/folder/${element.id}` ? styles.activeLink : ""
-                                }
-                              >
-                                {element.name}
-                              </Link>
-                            </div>
-                            
-                            <i
-                              onClick={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                              }}
-                              className="fa-solid fa-trash"
-                            >
-                            </i>
-                          </li>
-
-                          <ul
-                            className={`${styles.websitesList} ${
-                              hiddenState[element.id]
-                                ? styles.websitesHidden
-                                : ""
-                            }`}
-                          >
-                            {element.sites.map((item) => {
-                              return (
-                                <Link to={`/home/feed/${item.id}`} key={item.id}>
-                                  <li
-                                    className={
-                                      location.pathname === `/home/feed/${item.id}` ? styles.activeLink : ""
-                                    }
-                                  >
-                                    <img
-                                      src={item.iconUrl}
-                                      alt=""
-                                      width={20}
-                                    />
-                                    {item.title}
-                                    <i
-                                      onClick={(e) => {
-                                        e.preventDefault();
-                                        e.stopPropagation();
-                                      }}
-                                      className="fa-solid fa-trash "
-                                    ></i>
-                                  </li>
-                                </Link>
-                              );
-                            })}
-                          </ul>
-                        </div>
-                      );
-                    })}
+                    {folders.map((folder) => (
+                      <SidebarFolder
+                        key={folder.id}
+                        folder={folder}
+                        collapsed={Boolean(hiddenState[folder.id])}
+                        onToggle={() => webListHidden(folder.id)}
+                      />
+                    ))}
 
                     <div className={`${styles.newFolder} mt-2`}>
                       <p onClick={handleCreateFolderSidebar}>
@@ -281,16 +221,6 @@ function Sidebar() {
                   </div>
                 </ul>
               </div>
-            </div>
-
-            <div className={`${styles.list2}`}>
-              <ul>
-                <li>
-                  {" "}
-                  <img src={log} alt="" />
-                  Changelog
-                </li>
-              </ul>
             </div>
           </div>
         </div>

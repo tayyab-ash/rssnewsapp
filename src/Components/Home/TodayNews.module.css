@@ -104,7 +104,7 @@
     color: var(--gray2);
     font-weight: 500;
 }
-.news button{
+.news button, .news .linkButton{
     padding: 6px 12px;
     font-size: 14px;
     outline: none;
@@ -124,4 +124,8 @@
 
 .news button:disabled {
     opacity: 0.6;
+}
+
+.news .linkButton {
+    text-decoration: none;
 }

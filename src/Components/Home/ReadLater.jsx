@@ -1,19 +1,17 @@
-import styles from "./TodayNews.module.css"
-function ReadLater() {
-  return (
-    <div>
-      <div>
-        <div className={`${styles.contentAreaHeading}`}>
-          <h2>Read Later</h2>
-          <p>Articles Awaiting Your Attention.</p>
-        </div>
-        <hr className="mt-4 z-n1 position-relative" />
+import ArticleList from "./ArticleList";
+import { useSavedArticles } from "../../api/queries";
 
-        <div>
-        </div>
-      </div>
-    </div>
-  )
+function ReadLater() {
+  const articles = useSavedArticles("readlater");
+  return (
+    <ArticleList
+      title="Read Later"
+      subtitle="Articles Awaiting Your Attention."
+      articles={articles}
+      emptyText="Nothing saved yet. Use the bookmark icon on an article to read it later."
+      emptyLink={{ to: "/home", text: "Go to Today" }}
+    />
+  );
 }
 
-export default ReadLater
+export default ReadLater;

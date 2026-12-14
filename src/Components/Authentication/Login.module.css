@@ -198,34 +198,3 @@
     /* background: white;
     color: #091059; */
 }
-
-.googlebtn{
-    font-family: "Open Sans", sans-serif;
-    padding: 12px 30px;
-    border-radius: 50px;
-    font-weight: 400;
-    background-color: white;
-    color: #545454;
-    margin-right: 14px;
-    outline: none;
-    border: 1px solid #dee2e6;
-    transition: 0.2s;
-}
-.googlebtn:hover{
-    background-color: #4181ef0e;
-}
-
-.gbutton{
-    position: relative;
-}
-
-.gbutton::before{
-    position: absolute;
-    content: '';
-    background: url(/src/Components/Authentication/images/google.png);
-    background-size: cover;
-    height: 30px;
-    width: 30px;
-    left: 10px;
-    top: 10px;
-}

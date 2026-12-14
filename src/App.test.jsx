@@ -21,6 +21,7 @@ const reply = (status, body) => Promise.resolve({
 
 beforeEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
   calls = [];
   routes = {
     "GET /auth/me": () => [200, { user }],
@@ -29,7 +30,7 @@ beforeEach(() => {
     "GET /sites": () => [200, { sites: [wired] }],
     "GET /categories": () => [200, { categories: [] }],
   };
-  vi.stubGlobal("scrollTo", () => {});
+  vi.stubGlobal("scrollTo", () => Promise.resolve()); // as current browsers do
   vi.stubGlobal(
     "fetch",
     vi.fn((input, init = {}) => {
@@ -95,7 +96,7 @@ test("logging in stores the token and opens Today with followed articles", async
   expect(localStorage.getItem("token")).toBe("new-token");
 
   const articlesCall = calls.find((c) => c.path === "/articles");
-  expect(articlesCall.query.following).toBe("true");
+  expect(articlesCall.query).toEqual({ following: "true", hours: "24" });
   expect(articlesCall.headers.Authorization).toBe("Bearer new-token");
   const titles = screen.getAllByText(/story$/).map((el) => el.textContent);
   expect(titles).toEqual(["Newer story", "Older story"]);
@@ -175,16 +176,132 @@ test("an expired login goes back to the login page with a message", async () => 
 test("Today with no followed feeds points to Discover", async () => {
   open("/home", { loggedIn: true });
   expect(await screen.findByText(/Follow your favourite feeds to get started/)).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Discover feeds" })).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Discover feeds" })).toBeTruthy();
 });
 
 test("logging out clears the token and returns to the landing page", async () => {
   open("/home/user", { loggedIn: true });
-  await waitFor(() => expect(document.getElementById("email").value).toBe("ada@example.com"));
-  expect(document.getElementById("name").value).toBe("Ada Lovelace");
+  await waitFor(() => expect(document.getElementById("email")?.value).toBe("ada@example.com"));
+  expect(document.getElementById("firstName").value).toBe("Ada");
   fireEvent.click(screen.getByRole("button", { name: "Logout" }));
   fireEvent.click(screen.getByRole("button", { name: "Yes" }));
   await screen.findByText("Welcome to our site");
   expect(window.location.pathname).toBe("/");
   expect(localStorage.getItem("token")).toBeNull();
+});
+
+const sent = (method) => calls.filter((c) => c.method === method);
+
+test("without Remember me the login lives in this tab only", async () => {
+  routes["POST /auth/login"] = () => [200, { token: "tab-token", user }];
+  open("/login");
+  expect(screen.queryByText(/google|forget/i)).toBeNull();
+  type("email", "ada@example.com");
+  type("password", "right-password");
+  fireEvent.click(screen.getByLabelText("Remember me"));
+  fireEvent.click(screen.getByRole("button", { name: "Login" }));
+  await waitFor(() => expect(window.location.pathname).toBe("/home"));
+  expect(sessionStorage.getItem("token")).toBe("tab-token");
+  expect(localStorage.getItem("token")).toBeNull();
+});
+
+test("folders can be renamed and deleted, and sites unfollowed", async () => {
+  routes["GET /folders"] = () => [200, { folders: [{ id: "f1", name: "Tech", sites: [wired] }] }];
+  routes["PATCH /folders/:id"] = () => [200, {}];
+  routes["DELETE /folders/:id"] = () => [204];
+  routes["DELETE /folders/:id/sites/:id"] = () => [204];
+  open("/home/folder/f1", { loggedIn: true });
+
+  fireEvent.click(await screen.findByRole("button", { name: "Unfollow Wired" }));
+  await waitFor(() => expect(sent("DELETE").map((c) => c.path)).toEqual(["/folders/f1/sites/s1"]));
+
+  fireEvent.click(screen.getByRole("button", { name: "Rename Tech" }));
+  fireEvent.change(screen.getByLabelText("Folder name"), { target: { value: "Science" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save name" }));
+  await waitFor(() => expect(sent("PATCH")[0]?.body).toEqual({ name: "Science" }));
+
+  fireEvent.click(await screen.findByRole("button", { name: "Delete Tech" }));
+  expect(sent("DELETE")).toHaveLength(1);
+  fireEvent.click(screen.getByRole("button", { name: "Yes" }));
+  await waitFor(() => expect(sent("DELETE").at(-1).path).toBe("/folders/f1"));
+  await waitFor(() => expect(window.location.pathname).toBe("/home"));
+});
+
+test("pinning shows at once and is undone when it fails", async () => {
+  routes["GET /articles"] = () => [200, { articles: [{ ...article("a1", "A story", "2024-01-01T00:00:00Z"), pinned: false, readLater: false }], nextCursor: null }];
+  routes["PUT /saved/:id"] = (url, body) =>
+    body.pinned ? [200, { pinned: true, readLater: false }] : [500, { error: { code: "internal", message: "It broke." } }];
+  open("/home/all", { loggedIn: true });
+
+  fireEvent.click(await screen.findByRole("button", { name: "Add to Pins" }));
+  const remove = await screen.findByRole("button", { name: "Remove from Pins" });
+  expect(sent("PUT")[0]).toMatchObject({ path: "/saved/a1", body: { pinned: true } });
+
+  fireEvent.click(remove);
+  expect(await screen.findByText("It broke.")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Remove from Pins" })).toBeTruthy();
+});
+
+test("Discover search asks the API and keeps the search in the address", async () => {
+  open("/home/discover", { loggedIn: true });
+  const box = await screen.findByRole("searchbox");
+  fireEvent.change(box, { target: { value: "wired & co" } });
+  fireEvent.submit(box.closest("form"));
+  await screen.findByText("Tech and culture.");
+  expect(window.location.search).toBe("?q=wired%20%26%20co");
+  expect(calls.find((c) => c.path === "/sites").query).toEqual({ search: "wired & co" });
+});
+
+test("a new email needs the password, and its errors show by the field", async () => {
+  routes["PATCH /auth/me"] = (url, body) =>
+    body.currentPassword === "right"
+      ? [200, { user: { ...user, email: body.email } }]
+      : [400, { error: { code: "validation_failed", message: "x", details: [{ field: "currentPassword", message: "Your current password is not correct." }] } }];
+  open("/home/user", { loggedIn: true });
+  await waitFor(() => expect(document.getElementById("email")).toBeTruthy());
+  expect(document.getElementById("emailPassword")).toBeNull();
+  type("email", "new@example.com");
+  type("emailPassword", "wrong");
+  fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
+  await screen.findByText("Your current password is not correct.");
+  type("emailPassword", "right");
+  fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
+  await screen.findByText("Your changes are saved.");
+  expect(localStorage.getItem("token")).toBe("good-token");
+});
+
+test("changing the password keeps this login with the new token", async () => {
+  routes["POST /auth/password"] = () => [200, { token: "fresh-token", user }];
+  open("/home/user", { loggedIn: true });
+  await waitFor(() => expect(document.getElementById("newPassword")).toBeTruthy());
+  type("currentPassword", "old-password");
+  type("newPassword", "new-password-1");
+  type("repeatPassword", "different");
+  fireEvent.click(screen.getByRole("button", { name: "Change Password" }));
+  await screen.findByText("The passwords do not match.");
+  expect(sent("POST")).toHaveLength(0);
+  type("repeatPassword", "new-password-1");
+  fireEvent.click(screen.getByRole("button", { name: "Change Password" }));
+  await screen.findByText(/Your password is changed/);
+  expect(localStorage.getItem("token")).toBe("fresh-token");
+});
+
+test("the contact form sends the message and then clears", async () => {
+  routes["POST /contact"] = () => [201, { received: true }];
+  open("/contactus");
+  type("fname", "Ada");
+  type("lname", "Lovelace");
+  type("email", "ada@example.com");
+  type("message", "Hello there, ZenFeed.");
+  fireEvent.click(screen.getByRole("button", { name: "Send Message" }));
+  await screen.findByText("Thank you. Your message was sent.");
+  expect(sent("POST")[0].body).toEqual({ firstName: "Ada", lastName: "Lovelace", email: "ada@example.com", message: "Hello there, ZenFeed." });
+  expect(document.getElementById("message").value).toBe("");
+});
+
+test("the footer links to real pages", () => {
+  open("/terms");
+  expect(screen.getByRole("heading", { name: "Terms and Conditions" })).toBeTruthy();
+  const hrefs = [...document.querySelectorAll("a")].map((a) => a.getAttribute("href"));
+  for (const page of ["/aboutus", "/contactus", "/terms"]) expect(hrefs).toContain(page);
 });

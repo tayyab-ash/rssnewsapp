@@ -1,5 +1,5 @@
-import { useContext, useState } from "react";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { useContext, useEffect, useState } from "react";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import styles from "./App.module.css";
 import themeContext from "./Components/Context/Theme/ThemeContext";
@@ -13,11 +13,11 @@ import ContactUs from "./Components/Landingpage/ContactUs";
 import Footer from "./Components/Landingpage/Footer";
 import Header from "./Components/Landingpage/Header";
 import Landingpage from "./Components/Landingpage/Landingpage";
+import Terms from "./Components/Landingpage/Terms";
 
 import Homepage from "./Components/Home/Homepage";
-import DiscoverFeeds from "./Components/Home/Discover/DiscoverFeeds";
-import Siteslist from "./Components/Home/Discover/Sources/Siteslist";
-import TodayNews from "./Components/Home/TodayNews";
+import Discover from "./Components/Home/Discover/Discover";
+import TodayNews, { AllNews } from "./Components/Home/TodayNews";
 import { FeedPage, FolderPage } from "./Components/Home/MainFeedPage";
 import ReadLater from "./Components/Home/ReadLater";
 import Pins from "./Components/Home/Pins";
@@ -35,25 +35,13 @@ const createQueryClient = () =>
     },
   });
 
-function Discover() {
-  return (
-    <div>
-      <div className={`${styles.discoverPg}`}>
-        <div className={`${styles.contentAreaHeading}`}>
-          <h2>Discover</h2>
-          <h4>Follow your favourite websites</h4>
-        </div>
-        <div className={`${styles.feedSearch}`}>
-          <input type="text" />
-          <button>Search</button>
-        </div>
-        <Routes>
-          <Route index element={<DiscoverFeeds />} />
-          <Route path="sources/:categoryKey" element={<Siteslist />} />
-        </Routes>
-      </div>
-    </div>
-  );
+// Opens each page at the top instead of where the last one was scrolled to.
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
 }
 
 function SignedInApp() {
@@ -69,6 +57,7 @@ function SignedInApp() {
               <div>
                 <Routes>
                   <Route index element={<TodayNews />} />
+                  <Route path="all" element={<AllNews />} />
                   <Route path="user" element={<UserAccount />} />
                   <Route path="feed/:siteId" element={<FeedPage />} />
                   <Route path="folder/:folderId" element={<FolderPage />} />
@@ -91,6 +80,7 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
+        <ScrollToTop />
         <AuthProvider>
           <Routes>
             <Route
@@ -103,6 +93,7 @@ function App() {
                       <Route index element={<Landingpage />} />
                       <Route path="aboutus" element={<AboutUs />} />
                       <Route path="contactus" element={<ContactUs />} />
+                      <Route path="terms" element={<Terms />} />
                     </Routes>
                   </div>
                   <Footer />

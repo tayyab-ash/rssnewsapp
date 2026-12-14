@@ -96,3 +96,15 @@
 .mainNewsComponent .newsDescription h3 a:hover {
     text-decoration: underline;
 }
+
+.headingIcons .Icons {
+    display: flex;
+    align-items: flex-start;
+    flex-shrink: 0;
+}
+
+.Icons button {
+    padding: 0;
+    border: none;
+    background: none;
+}

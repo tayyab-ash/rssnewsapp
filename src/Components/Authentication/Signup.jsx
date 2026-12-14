@@ -241,7 +241,7 @@ function Signup() {
                   className={`${`${loginstyle.remembermetxt}`} form-check-label`}
                   htmlFor="dropdownCheck"
                 >
-                  I have accepted the  <a className={`${loginstyle.linktxt} ${mode.theme === "dark"? loginstyle.linktxtDark:""}`} href="/">Terms & Conditions</a>
+                  I have accepted the  <Link className={`${loginstyle.linktxt} ${mode.theme === "dark"? loginstyle.linktxtDark:""}`} to="/terms" target="_blank">Terms & Conditions</Link>
                 </label>
                 <div>{fieldError("terms")}</div>
               </div>
@@ -249,14 +249,6 @@ function Signup() {
                 {fieldError("form")}
                 <button type="submit" disabled={submitting} className={`${loginstyle.loginbtn} ${mode.theme === "dark"? loginstyle.btnDark:""} w-100`}>
                   Signup
-                </button>
-              </div>
-              <div className={`text-center mt-2`}>
-                <span className={`${loginstyle.labeltxt}`}>or</span> 
-              </div>
-              <div className={`${loginstyle.gbutton} mt-3`}>
-                <button type="button" className={`${loginstyle.googlebtn} w-100`}>
-                    Continue with Google
                 </button>
               </div>
               <div className={`text-center mt-2`}>

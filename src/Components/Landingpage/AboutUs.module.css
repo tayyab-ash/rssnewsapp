@@ -114,14 +114,6 @@
     font-family: "Montserrat", sans-serif;
     font-weight: bold;
 }
-.sociallinks{
-    display: flex;
-}
-.sociallinks img{
-    width: 30px;
-    margin-right: 4px;
-}
-
 /* SECTION #3 */
 .bgdark{
     background-color: var(--bodyDark2);

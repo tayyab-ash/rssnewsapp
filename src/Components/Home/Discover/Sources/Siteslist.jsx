@@ -80,9 +80,8 @@ function FollowPopup({ site, folders, onClose }) {
   );
 }
 
-function Siteslist() {
-  const { categoryKey } = useParams();
-  const sites = useSites(categoryKey);
+// Cards for a list of sites, each with a Follow button.
+function SiteCards({ sites, emptyText }) {
   const folders = useFolders();
   const [followingSite, setFollowingSite] = useState(null);
 
@@ -94,7 +93,7 @@ function Siteslist() {
   } else if (sites.isError) {
     list = <p>{sites.error.status === 404 ? "There is no such category." : sites.error.message}</p>;
   } else if (!sites.data.length) {
-    list = <p>No sites in this category yet.</p>;
+    list = <p>{emptyText}</p>;
   } else {
     list = sites.data.map((site) => (
       <div className={`${styles.siteCard} col-lg-8`} key={site.id}>
@@ -135,4 +134,15 @@ function Siteslist() {
   );
 }
 
-export default Siteslist;
+// /home/discover/sources/:categoryKey
+export function CategorySites() {
+  const { categoryKey } = useParams();
+  const sites = useSites({ category: categoryKey });
+  return <SiteCards sites={sites} emptyText="No sites in this category yet." />;
+}
+
+// /home/discover/search?q=
+export function SearchSites({ query }) {
+  const sites = useSites({ search: query });
+  return <SiteCards sites={sites} emptyText={`No sites match "${query}".`} />;
+}

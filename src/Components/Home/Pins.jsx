@@ -1,20 +1,17 @@
-import styles from "./TodayNews.module.css"
+import ArticleList from "./ArticleList";
+import { useSavedArticles } from "../../api/queries";
 
 function Pins() {
+  const articles = useSavedArticles("pins");
   return (
-    <div>
-      <div>
-        <div className={`${styles.contentAreaHeading}`}>
-          <h2>Your Pins</h2>
-          <p>Your Favorites at Your Fingertips.</p>
-        </div>
-        <hr className="mt-4 z-n1 position-relative" />
-
-        <div>
-        </div>
-      </div>
-    </div>
-  )
+    <ArticleList
+      title="Your Pins"
+      subtitle="Your Favorites at Your Fingertips."
+      articles={articles}
+      emptyText="Nothing pinned yet. Use the pin icon on an article to keep it here."
+      emptyLink={{ to: "/home", text: "Go to Today" }}
+    />
+  );
 }
 
-export default Pins
+export default Pins;

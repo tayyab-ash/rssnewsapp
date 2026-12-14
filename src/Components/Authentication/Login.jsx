@@ -11,6 +11,7 @@ import themeContext from "../Context/Theme/ThemeContext";
 function Login() {
   const [credentials, setcredentials] = useState({ email: "", password: "" });
   const [errorText, setErrorText] = useState("");
+  const [remember, setRemember] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
   const navigate = useNavigate();
@@ -39,7 +40,7 @@ function Login() {
     setSubmitting(true);
     setErrorText("");
     try {
-      await login(credentials.email, credentials.password);
+      await login(credentials.email, credentials.password, remember);
       navigate(from, { replace: true });
     } catch (error) {
       setErrorText(error.status === 401 ? "*Incorrect email or password" : error.message);
@@ -114,7 +115,7 @@ function Login() {
                   className={`${`${loginstyle.labeltxt}`} form-label mb-0`}
                   htmlFor="email"
                 >
-                  Username or Email
+                  Email
                 </label>
                 <input
                   className={`${loginstyle["form-control"]} form-control`}
@@ -152,24 +153,13 @@ function Login() {
                   {errorText || (expired ? "Your login has expired. Log in again." : "*Incorrect email or password")}
                 </label>
               </div>
-              <div className={``}>
-                <span className={`${loginstyle.labeltxt}`}>
-                  Forget password?
-                  <a
-                    className={`${loginstyle.linktxt} ${
-                      mode.theme === "dark" ? loginstyle.linktxtDark : ""
-                    }`}
-                    href="/"
-                  >
-                    reset here
-                  </a>
-                </span>
-              </div>
               <div className="form-check m-lg-3">
                 <input
                   type="checkbox"
                   className={`${loginstyle["form-check-input"]} form-check-input`}
                   id="dropdownCheck"
+                  checked={remember}
+                  onChange={(e) => setRemember(e.target.checked)}
                 />
                 <label
                   className={`${`${loginstyle.remembermetxt}`} form-check-label`}
@@ -187,14 +177,6 @@ function Login() {
                   disabled={submitting}
                 >
                   Login
-                </button>
-              </div>
-              <div className={`text-center mt-2`}>
-                <span className={`${loginstyle.labeltxt}`}>or</span>
-              </div>
-              <div className={`${loginstyle.gbutton} mt-2`}>
-                <button type="button" className={`${loginstyle.googlebtn} w-100`}>
-                  Continue with Google
                 </button>
               </div>
               <div className={`text-center mt-2 pb-5`}>

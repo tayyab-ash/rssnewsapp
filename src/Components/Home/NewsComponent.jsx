@@ -1,7 +1,10 @@
 import styles from "./NewsComponent.module.css";
 import pins from "./images/Pins.png";
+import pinsActive from "./images/Pins2.png";
 import Readlater from "./images/Read later.png";
+import ReadlaterActive from "./images/Read later2.png";
 import moment from "moment";
+import { useSaveArticle } from "../../api/queries";
 
 const PLACEHOLDER_IMAGE = "https://i.ibb.co/zXk0dXC/News-APP-2.png";
 const DESCRIPTION_WORDS = 20;
@@ -12,7 +15,8 @@ const truncate = (text) => {
 };
 
 function NewsComponent({ article }) {
-  const { title, description, link, imageUrl, publishedAt, site } = article;
+  const { title, description, link, imageUrl, publishedAt, site, pinned, readLater } = article;
+  const save = useSaveArticle();
   return (
     <div>
       <div>
@@ -31,14 +35,31 @@ function NewsComponent({ article }) {
               </h3>
 
               <div className={`${styles.Icons}`}>
-                <img src={pins} alt="pins" className="mx-2" />
-                <img src={Readlater} alt="readlater" />
+                <button
+                  type="button"
+                  className="mx-2"
+                  aria-label={pinned ? "Remove from Pins" : "Add to Pins"}
+                  title={pinned ? "Remove from Pins" : "Add to Pins"}
+                  onClick={() => save.mutate({ article, changes: { pinned: !pinned } })}
+                >
+                  <img src={pinned ? pinsActive : pins} alt="" />
+                </button>
+                <button
+                  type="button"
+                  aria-label={readLater ? "Remove from Read Later" : "Add to Read Later"}
+                  title={readLater ? "Remove from Read Later" : "Add to Read Later"}
+                  onClick={() => save.mutate({ article, changes: { readLater: !readLater } })}
+                >
+                  <img src={readLater ? ReadlaterActive : Readlater} alt="" />
+                </button>
               </div>
             </div>
             <p>
               {site ? `${site.title} · ` : ""}
               {moment(publishedAt).format("MM/DD/YYYY")}
             </p>
+
+            {save.isError && <p role="alert">{save.error.message}</p>}
 
             <p>
               {description

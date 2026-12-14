@@ -13,11 +13,11 @@ export const useCategories = () =>
     staleTime: 10 * 60 * 1000,
   });
 
-// Every site, or the sites of one category.
-export const useSites = (category) =>
+// Sites of one category, sites matching a search, or every site.
+export const useSites = ({ category, search } = {}) =>
   useQuery({
-    queryKey: ["sites", category || "all"],
-    queryFn: () => api("/sites", { query: { category } }).then((d) => d.sites),
+    queryKey: ["sites", { category, search }],
+    queryFn: () => api("/sites", { query: { category, search } }).then((d) => d.sites),
     staleTime: 10 * 60 * 1000,
   });
 
@@ -27,15 +27,50 @@ export const useFolders = () =>
     queryFn: () => api("/folders").then((d) => d.folders),
   });
 
-// Pages of articles. filter is one of { following: true }, { site } or { folder }.
-export const useArticles = (filter) =>
+const useArticlePages = (queryKey, path, filter) =>
   useInfiniteQuery({
-    queryKey: ["articles", filter],
-    queryFn: ({ pageParam }) =>
-      api("/articles", { query: { ...filter, cursor: pageParam } }),
+    queryKey,
+    queryFn: ({ pageParam }) => api(path, { query: { ...filter, cursor: pageParam } }),
     initialPageParam: undefined,
     getNextPageParam: (lastPage) => lastPage.nextCursor || undefined,
   });
+
+// Pages of articles. filter has one of following, site or folder, and can
+// add hours to show only recent ones.
+export const useArticles = (filter) => useArticlePages(["articles", filter], "/articles", filter);
+
+// The user's "pins" or "readlater" list.
+export const useSavedArticles = (list) => useArticlePages(["saved", list], `/saved/${list}`);
+
+// Pins an article or puts it on Read Later, or takes it off again:
+// mutate({ article, changes: { pinned: true } }).
+export const useSaveArticle = () => {
+  const queryClient = useQueryClient();
+  const show = (id, changes) => {
+    const update = (data) =>
+      data && {
+        ...data,
+        pages: data.pages.map((page) => ({
+          ...page,
+          articles: page.articles.map((a) => (a.id === id ? { ...a, ...changes } : a)),
+        })),
+      };
+    queryClient.setQueriesData({ queryKey: ["articles"] }, update);
+    queryClient.setQueriesData({ queryKey: ["saved"] }, update);
+  };
+  return useMutation({
+    mutationFn: ({ article, changes }) =>
+      api(`/saved/${article.id}`, { method: "PUT", body: changes }),
+    // Change the icon at once, and change it back if the request fails.
+    onMutate: ({ article, changes }) => show(article.id, changes),
+    onError: (error, { article, changes }) =>
+      show(
+        article.id,
+        Object.fromEntries(Object.keys(changes).map((key) => [key, article[key]]))
+      ),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["saved"] }),
+  });
+};
 
 const useFolderMutation = (mutationFn) => {
   const queryClient = useQueryClient();
@@ -55,3 +90,16 @@ export const useFollowSite = () =>
   useFolderMutation(({ folderId, siteId }) =>
     api(`/folders/${folderId}/sites`, { method: "POST", body: { siteId } })
   );
+
+export const useUnfollowSite = () =>
+  useFolderMutation(({ folderId, siteId }) =>
+    api(`/folders/${folderId}/sites/${siteId}`, { method: "DELETE" })
+  );
+
+export const useRenameFolder = () =>
+  useFolderMutation(({ folderId, name }) =>
+    api(`/folders/${folderId}`, { method: "PATCH", body: { name } })
+  );
+
+export const useDeleteFolder = () =>
+  useFolderMutation((folderId) => api(`/folders/${folderId}`, { method: "DELETE" }));

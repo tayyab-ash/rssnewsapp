@@ -32,7 +32,9 @@
     width: 100%;
     height: 100vh;
     background-color: rgba(0, 0, 0, 0.131);
-    position: absolute;
+    position: fixed;
+    top: 0;
+    left: 0;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -43,7 +45,9 @@
 
 .logoutDialogBox{
     width: 400px;
-    height: 160px;
+    min-height: 160px;
+    padding: 24px;
+    text-align: center;
     background-color: var(--bodyDark);
     border: 1px solid var(--border);
     border-radius: 10px;

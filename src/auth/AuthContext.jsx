@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { api, AUTH_EXPIRED_EVENT, getToken, setToken } from "../api/client";
+import { api, AUTH_EXPIRED_EVENT, getToken, isRemembered, setToken } from "../api/client";
 
 const AuthContext = createContext(null);
 
@@ -21,9 +21,9 @@ export function AuthProvider({ children }) {
   });
 
   const startSession = useCallback(
-    ({ token: newToken, user }) => {
+    ({ token: newToken, user }, remember = true) => {
       queryClient.clear();
-      setToken(newToken);
+      setToken(newToken, remember);
       setTokenState(newToken);
       setEndReason(null);
       queryClient.setQueryData(["me", newToken], user);
@@ -42,14 +42,35 @@ export function AuthProvider({ children }) {
   );
 
   const login = useCallback(
-    (email, password) =>
-      api("/auth/login", { method: "POST", body: { email, password } }).then(startSession),
+    (email, password, remember) =>
+      api("/auth/login", { method: "POST", body: { email, password } }).then((session) =>
+        startSession(session, remember)
+      ),
     [startSession]
   );
 
   const signup = useCallback(
-    (fields) => api("/auth/signup", { method: "POST", body: fields }).then(startSession),
+    (fields) => api("/auth/signup", { method: "POST", body: fields }).then((session) => startSession(session)),
     [startSession]
+  );
+
+  const updateProfile = useCallback(
+    (changes) =>
+      api("/auth/me", { method: "PATCH", body: changes }).then((d) =>
+        queryClient.setQueryData(["me", token], d.user)
+      ),
+    [queryClient, token]
+  );
+
+  // The API ends every other login and sends a new token for this one.
+  const changePassword = useCallback(
+    (currentPassword, newPassword) =>
+      api("/auth/password", { method: "POST", body: { currentPassword, newPassword } }).then((d) => {
+        queryClient.setQueryData(["me", d.token], d.user);
+        setToken(d.token, isRemembered());
+        setTokenState(d.token);
+      }),
+    [queryClient]
   );
 
   const logout = useCallback(() => {
@@ -66,8 +87,17 @@ export function AuthProvider({ children }) {
   }, [endSession]);
 
   const value = useMemo(
-    () => ({ isLoggedIn: Boolean(token), endReason, user: me.data || null, login, signup, logout }),
-    [token, endReason, me.data, login, signup, logout]
+    () => ({
+      isLoggedIn: Boolean(token),
+      endReason,
+      user: me.data || null,
+      login,
+      signup,
+      logout,
+      updateProfile,
+      changePassword,
+    }),
+    [token, endReason, me.data, login, signup, logout, updateProfile, changePassword]
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

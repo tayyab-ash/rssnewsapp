@@ -171,20 +171,6 @@
 
 
 
-.list2 ul {
-    list-style: none;
-    padding: 0;
-}
-
-.list2 ul li{
-    margin-top: 3rem;
-    font-family: "Open Sans", sans-serif;
-    font-size: 14px;
-    font-weight: 700;
-    padding: 6px 30px;
-    cursor: pointer;
-}
-
 .feedList{
     font-family: "Open Sans", sans-serif;
     font-size: 14px;
@@ -362,10 +348,48 @@
 }
 
 .feedList .folderName ul .activeLink,
-.feedList .folderName ul .activeLink li {
+.feedList .folderName ul .siteLink.activeLink {
     color: var(--primaryYellow);
 }
 
 .feedList .folderName ul li > div a {
     color: inherit;
+}
+
+.iconButton {
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+}
+
+.actions {
+    display: flex;
+    gap: 12px;
+}
+
+.feedList .folderName ul .siteLink {
+    flex: 1;
+    color: inherit;
+}
+
+.renameForm {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+}
+
+.renameForm input {
+    flex: 1;
+    min-width: 0;
+    padding: 2px 8px;
+    border: 1px solid var(--primaryYellow);
+    border-radius: 4px;
+    outline: none;
+    background-color: transparent;
+    color: white;
+}
+
+.folderError {
+    padding: 0 30px;
 }

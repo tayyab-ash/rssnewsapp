@@ -2,9 +2,16 @@ import { API_URL } from "../config";
 
 const TOKEN_KEY = "token";
 
-export const getToken = () => localStorage.getItem(TOKEN_KEY);
-export const setToken = (token) =>
-  token ? localStorage.setItem(TOKEN_KEY, token) : localStorage.removeItem(TOKEN_KEY);
+// "Remember me" keeps the login in localStorage. Without it, the login lives in
+// sessionStorage and ends when the tab is closed.
+export const getToken = () =>
+  sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(TOKEN_KEY);
+export const isRemembered = () => !sessionStorage.getItem(TOKEN_KEY);
+export const setToken = (token, remember = true) => {
+  sessionStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(TOKEN_KEY);
+  if (token) (remember ? localStorage : sessionStorage).setItem(TOKEN_KEY, token);
+};
 
 // Sent when the API refuses a login token, so the app can log out.
 export const AUTH_EXPIRED_EVENT = "zenfeed:auth-expired";

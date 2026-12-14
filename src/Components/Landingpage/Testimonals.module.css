@@ -110,11 +110,6 @@
 }
 
 /* Original */
-/* .itemDark{
-    background: 
-     linear-gradient(320deg,  rgba(255, 234, 159, 0.05),#171720 40%) !important;
-     border: 1px solid rgb(54, 54, 54) !important;
-} */
 .itemDark{
     background: 
      linear-gradient(320deg,  rgba(255, 234, 159, 0.05),#141416 40%) !important;

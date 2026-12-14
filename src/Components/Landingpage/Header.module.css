@@ -78,9 +78,6 @@ body {
 .mobileNavIconDark{
   color: white !important;
 }
-/* .mobileNavIconDark:hover{
-  color: rgb(255, 255, 255, 0.7) !important;
-} */
 
 .mobileNavItems{
   margin-top: 30px;
@@ -107,9 +104,6 @@ body {
   
 }
 
-/* .mobileNavItems a:hover{
-  color: var(--primaryYellow);
-} */
 
 .mobileNavTheme{
   list-style: none;

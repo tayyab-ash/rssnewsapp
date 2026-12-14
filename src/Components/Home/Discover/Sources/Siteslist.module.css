@@ -34,9 +34,6 @@
     /* gap: 10; */
 }
 
-/* .siteCard{
-    
-} */
 
 .cardInner{
     border: 1px solid var(--border);
@@ -156,10 +153,6 @@
     font-weight: 600;
 }
 
-/* .popup hr{
-    margin: 0;
-    padding: 0;
-} */
 
 .popup input{
     width: 100%;

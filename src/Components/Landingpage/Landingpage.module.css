@@ -142,9 +142,6 @@
 
 
 /* SECTION #2 */
-/* .textsection{
-    width: 41%;
-} */
 .section2{
     margin-bottom: 6rem;
 }
@@ -206,16 +203,6 @@
 
 
 /* Original */
-/* .section4Dark{
-    background : 
-    linear-gradient(180deg, #171720, rgba(255, 255, 255, 0) 20%),
-    linear-gradient(320deg, rgba(255, 234, 159, 0.1),#171720 40%);
-} */
-/* .section4Dark{
-    background : 
-    linear-gradient(180deg, #141416, rgba(255, 255, 255, 0) 20%),
-    linear-gradient(320deg, rgba(255, 234, 159, 0.1),#141416 40%);
-} */
 .section4Light{
     background : 
     linear-gradient(180deg, #ffffff, rgba(255, 255, 255, 0) 20%),
@@ -230,9 +217,6 @@
 
 
 /* Original */
-/* .bgdark{
-    background-color: var(--bodyDark2);
-} */
 
 .bgdark{
     background-color: #1b1b1d;

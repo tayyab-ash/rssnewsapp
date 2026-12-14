@@ -45,9 +45,6 @@
     cursor: pointer;
 }
 
-/* .mainNewsComponent .imgSection{
-    max-width: 160px !important;
-} */
 
 .mainNewsComponent img{
     width: 140px;
@@ -70,9 +67,6 @@
     display: flex ;
     justify-content: space-between;
 }
-/* .newsDescription .headingIcons .Icons{
-    
-} */
 .mainNewsComponent .newsDescription h3{
     font-size: 15px;
     font-weight: 700;

@@ -1,52 +1,54 @@
-import { useState } from "react";
-import { Route, Routes, useNavigate, useSearchParams } from "react-router-dom";
-import styles from "../../../App.module.css";
-import DiscoverFeeds from "./DiscoverFeeds";
-import { CategorySites, SearchSites } from "./Sources/Siteslist";
+import { Link, Route, Routes, useParams } from "react-router-dom";
+import styles from "./Discover.module.css";
+import SiteList from "./SiteList";
+import useTitle from "../../../ui/useTitle";
+import { useCategories, useSites } from "../../../api/queries";
 
-function SearchForm({ query }) {
-  const [text, setText] = useState(query);
-  const navigate = useNavigate();
-
-  const search = (e) => {
-    e.preventDefault();
-    const q = text.trim();
-    navigate(q ? `/home/discover/search?q=${encodeURIComponent(q)}` : "/home/discover");
-  };
-
+function Categories() {
+  const categories = useCategories();
+  if (categories.isPending) return <p role="status">Loading topics…</p>;
+  if (categories.isError) return <p role="alert">{categories.error.message}</p>;
   return (
-    <form className={`${styles.feedSearch}`} role="search" onSubmit={search}>
-      <input
-        type="search"
-        aria-label="Search sites"
-        placeholder="Search by name or topic"
-        maxLength={100}
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-      />
-      <button type="submit">Search</button>
-    </form>
+    <ul className={styles.categories}>
+      {categories.data.map((category) => (
+        <li key={category.id}>
+          <Link to={`/home/discover/sources/${category.key}`}>
+            <img src={category.imageUrl} alt="" />
+            <span>{category.name}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function CategorySites() {
+  const { categoryKey } = useParams();
+  const categories = useCategories();
+  const sites = useSites({ category: categoryKey });
+  const category = (categories.data || []).find((c) => c.key === categoryKey);
+  return (
+    <>
+      <p className={styles.back}>
+        <Link to="/home/discover">All topics</Link>
+      </p>
+      <h2 className={styles.heading}>{category ? category.name : "Sites"}</h2>
+      <SiteList sites={sites} emptyText="No sites in this topic yet." />
+    </>
   );
 }
 
 function Discover() {
-  const [params] = useSearchParams();
-  const query = params.get("q") || "";
+  useTitle("Discover");
   return (
-    <div>
-      <div className={`${styles.discoverPg}`}>
-        <div className={`${styles.contentAreaHeading}`}>
-          <h2>Discover</h2>
-          <h4>Follow your favourite websites</h4>
-        </div>
-        <SearchForm key={query} query={query} />
-        <Routes>
-          <Route index element={<DiscoverFeeds />} />
-          <Route path="search" element={<SearchSites query={query} />} />
-          <Route path="sources/:categoryKey" element={<CategorySites />} />
-        </Routes>
-      </div>
-    </div>
+    <>
+      <h1>Discover</h1>
+      <p className={`muted ${styles.intro}`}>Find sites to follow, by topic.</p>
+      <Routes>
+        <Route index element={<Categories />} />
+        <Route path="sources/:categoryKey" element={<CategorySites />} />
+      </Routes>
+    </>
   );
 }
 

@@ -1,14 +1,11 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import "./index.css";
+import "@fontsource-variable/schibsted-grotesk";
+import "./styles/base.css";
 import App from "./App";
-import ThemeState from "./Components/Context/Theme/ThemeState";
 
-const root = ReactDOM.createRoot(document.getElementById("root"));
-root.render(
+ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
-    <ThemeState>
-      <App />
-    </ThemeState>
+    <App />
   </React.StrictMode>
 );

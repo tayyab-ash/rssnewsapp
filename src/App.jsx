@@ -1,28 +1,31 @@
-import { useContext, useEffect, useState } from "react";
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import styles from "./App.module.css";
-import themeContext from "./Components/Context/Theme/ThemeContext";
+import { ThemeProvider } from "./theme/theme";
 import { AuthProvider } from "./auth/AuthContext";
 import RequireAuth from "./auth/RequireAuth";
 
-import Login from "./Components/Authentication/Login";
-import Signup from "./Components/Authentication/Signup";
-import AboutUs from "./Components/Landingpage/AboutUs";
-import ContactUs from "./Components/Landingpage/ContactUs";
-import Footer from "./Components/Landingpage/Footer";
-import Header from "./Components/Landingpage/Header";
-import Landingpage from "./Components/Landingpage/Landingpage";
-import Terms from "./Components/Landingpage/Terms";
+import PublicShell from "./Components/Public/PublicShell";
+import Landing from "./Components/Public/Landing";
+import About from "./Components/Public/About";
+import Contact from "./Components/Public/Contact";
+import Terms from "./Components/Public/Terms";
+import Login from "./Components/Public/Login";
+import Signup from "./Components/Public/Signup";
 
-import Homepage from "./Components/Home/Homepage";
+import AppShell from "./Components/Home/AppShell";
 import Discover from "./Components/Home/Discover/Discover";
-import TodayNews, { AllNews } from "./Components/Home/TodayNews";
-import { FeedPage, FolderPage } from "./Components/Home/MainFeedPage";
-import ReadLater from "./Components/Home/ReadLater";
-import Pins from "./Components/Home/Pins";
-import UserAccount from "./Components/Home/UserAccountPage/UserAccount";
-import ConfirmLogout, { LogoutDialogProvider } from "./Components/Home/UserAccountPage/ConfirmLogout";
+import Profile from "./Components/Home/Profile";
+import SearchPage from "./Components/Home/SearchPage";
+import {
+  AllPage,
+  FeedsPage,
+  FolderPage,
+  PinsPage,
+  ReadLaterPage,
+  SitePage,
+  TodayPage,
+} from "./Components/Home/pages";
 
 const createQueryClient = () =>
   new QueryClient({
@@ -44,76 +47,56 @@ function ScrollToTop() {
   return null;
 }
 
-function SignedInApp() {
-  const shrink = useContext(themeContext);
-  return (
-    <LogoutDialogProvider>
-      <Homepage />
-      <ConfirmLogout />
-      <div>
-        <div className={`${styles.mainContainer} ${styles[shrink.NewsShrink]}`}>
-          <div className={`${styles.contentArea} container`}>
-            <div className={`${styles.newsPage}`}>
-              <div>
-                <Routes>
-                  <Route index element={<TodayNews />} />
-                  <Route path="all" element={<AllNews />} />
-                  <Route path="user" element={<UserAccount />} />
-                  <Route path="feed/:siteId" element={<FeedPage />} />
-                  <Route path="folder/:folderId" element={<FolderPage />} />
-                  <Route path="readlater" element={<ReadLater />} />
-                  <Route path="pins" element={<Pins />} />
-                  <Route path="discover/*" element={<Discover />} />
-                  <Route path="*" element={<Navigate to="/home" replace />} />
-                </Routes>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </LogoutDialogProvider>
-  );
-}
-
 function App() {
   const [queryClient] = useState(createQueryClient);
   return (
-    <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <ScrollToTop />
-        <AuthProvider>
-          <Routes>
-            <Route
-              path="/*"
-              element={
-                <>
-                  <Header />
-                  <div>
-                    <Routes>
-                      <Route index element={<Landingpage />} />
-                      <Route path="aboutus" element={<AboutUs />} />
-                      <Route path="contactus" element={<ContactUs />} />
-                      <Route path="terms" element={<Terms />} />
-                    </Routes>
-                  </div>
-                  <Footer />
-                </>
-              }
-            />
-            <Route
-              path="/home/*"
-              element={
-                <RequireAuth>
-                  <SignedInApp />
-                </RequireAuth>
-              }
-            />
-            <Route path="/login" element={<Login />} />
-            <Route path="/signup" element={<Signup />} />
-          </Routes>
-        </AuthProvider>
-      </BrowserRouter>
-    </QueryClientProvider>
+    <ThemeProvider>
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <ScrollToTop />
+          <AuthProvider>
+            <Routes>
+              <Route
+                element={
+                  <PublicShell>
+                    <Outlet />
+                  </PublicShell>
+                }
+              >
+                <Route index element={<Landing />} />
+                <Route path="aboutus" element={<About />} />
+                <Route path="contactus" element={<Contact />} />
+                <Route path="terms" element={<Terms />} />
+              </Route>
+              <Route path="login" element={<Login />} />
+              <Route path="signup" element={<Signup />} />
+              <Route
+                path="home"
+                element={
+                  <RequireAuth>
+                    <AppShell>
+                      <Outlet />
+                    </AppShell>
+                  </RequireAuth>
+                }
+              >
+                <Route index element={<TodayPage />} />
+                <Route path="all" element={<AllPage />} />
+                <Route path="feeds" element={<FeedsPage />} />
+                <Route path="feed/:siteId" element={<SitePage />} />
+                <Route path="folder/:folderId" element={<FolderPage />} />
+                <Route path="readlater" element={<ReadLaterPage />} />
+                <Route path="pins" element={<PinsPage />} />
+                <Route path="search" element={<SearchPage />} />
+                <Route path="discover/*" element={<Discover />} />
+                <Route path="user" element={<Profile />} />
+              </Route>
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </AuthProvider>
+        </BrowserRouter>
+      </QueryClientProvider>
+    </ThemeProvider>
   );
 }
 

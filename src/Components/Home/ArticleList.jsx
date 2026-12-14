@@ -1,70 +1,97 @@
 import { Link } from "react-router-dom";
-import styles from "./TodayNews.module.css";
-import NewsComponent from "./NewsComponent";
-import personalize from "./images/Personalization-rafiki.png";
+import { CircleCheck, Newspaper } from "lucide-react";
+import styles from "./ArticleList.module.css";
+import Article from "./Article";
+import useTitle from "../../ui/useTitle";
+
+const DISCOVER = { to: "/home/discover", text: "Find sites to follow" };
 
 // A page heading and a list of articles, loaded 20 at a time. `articles` comes
-// from useArticles or useSavedArticles.
+// from useArticles or useSavedArticles. Children go between heading and list.
 function ArticleList({
   title,
   subtitle,
   articles,
-  emptyText,
-  emptyLink = { to: "/home/discover", text: "Discover feeds" },
+  empty,
+  end = "That's everything.",
+  icon: EmptyIcon = Newspaper,
+  children,
 }) {
+  useTitle(title);
   const items = articles.data ? articles.data.pages.flatMap((page) => page.articles) : [];
+  const { heading, text, link = DISCOVER } = empty;
 
   let body;
   if (articles.isPending) {
-    body = <p className={styles.status}>Loading articles…</p>;
-  } else if (articles.isError) {
     body = (
-      <div className={styles.news}>
-        <p>{articles.error.message}</p>
-        <button onClick={() => articles.refetch()}>Try again</button>
+      <p className="muted" role="status">
+        Loading articles…
+      </p>
+    );
+  } else if (articles.isError && !items.length) {
+    body = (
+      <div className={styles.message}>
+        <h2>The articles did not load</h2>
+        <p role="alert">{articles.error.message}</p>
+        <button type="button" className="button" onClick={() => articles.refetch()}>
+          Try again
+        </button>
       </div>
     );
   } else if (!items.length) {
     body = (
-      <div className={styles.news}>
-        <img src={personalize} alt="" />
-        <p>{emptyText}</p>
-        <Link to={emptyLink.to} className={styles.linkButton}>
-          {emptyLink.text}
+      <div className={styles.message}>
+        <EmptyIcon size={32} strokeWidth={1.5} aria-hidden="true" />
+        <h2>{heading}</h2>
+        <p>{text}</p>
+        <Link to={link.to} className="button primary">
+          {link.text}
         </Link>
       </div>
     );
   } else {
     body = (
       <>
-        {items.map((article) => (
-          <NewsComponent key={article.id} article={article} />
-        ))}
-        {articles.hasNextPage && (
-          <div className={styles.news}>
-            <button onClick={() => articles.fetchNextPage()} disabled={articles.isFetchingNextPage}>
+        <ul className={styles.list}>
+          {items.map((article) => (
+            <Article key={article.id} article={article} />
+          ))}
+        </ul>
+        {articles.hasNextPage ? (
+          <div className={styles.more}>
+            <button
+              type="button"
+              className="button"
+              onClick={() => articles.fetchNextPage()}
+              disabled={articles.isFetchingNextPage}
+            >
               {articles.isFetchingNextPage ? "Loading…" : "Load more"}
             </button>
+            {articles.isFetchNextPageError && (
+              <p className="error" role="alert">
+                {articles.error.message}
+              </p>
+            )}
           </div>
-        )}
-        {articles.isFetchNextPageError && (
-          <p className={styles.status}>{articles.error.message}</p>
+        ) : (
+          <p className={styles.end}>
+            <CircleCheck size={22} aria-hidden="true" />
+            {end}
+          </p>
         )}
       </>
     );
   }
 
   return (
-    <div>
-      <div>
-        <div className={`${styles.contentAreaHeading}`}>
-          <h2>{title}</h2>
-          <p>{subtitle}</p>
-        </div>
-        <hr className="mt-4 z-n1 position-relative" />
-        <div>{body}</div>
+    <>
+      <div className={styles.head}>
+        <h1>{title}</h1>
+        {subtitle && <p className="muted">{subtitle}</p>}
       </div>
-    </div>
+      {children}
+      {body}
+    </>
   );
 }
 

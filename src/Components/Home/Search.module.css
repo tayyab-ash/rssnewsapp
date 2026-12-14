@@ -1,0 +1,25 @@
+.form {
+  position: relative;
+  width: 100%;
+  max-width: 32rem;
+}
+
+.form input {
+  padding-left: 42px;
+}
+
+.form button {
+  position: absolute;
+  top: 50%;
+  left: 3px;
+  transform: translateY(-50%);
+}
+
+.sites {
+  margin-bottom: 28px;
+}
+
+.heading {
+  margin-bottom: 8px;
+  font-size: 1.125rem;
+}

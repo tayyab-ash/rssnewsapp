@@ -1,0 +1,251 @@
+.shell {
+  --sidebar: 15rem;
+  --panel: 0px;
+  --header: 54px;
+  display: grid;
+  grid-template-columns: var(--sidebar) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  min-height: 100dvh;
+}
+
+.withPanel {
+  --panel: clamp(18rem, 22vw, 23rem);
+  grid-template-columns: var(--sidebar) minmax(0, 1fr) var(--panel);
+}
+
+.tabs,
+.phoneOnly {
+  display: none;
+}
+
+.topBar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  grid-column: 2 / -1;
+  display: flex;
+  align-items: center;
+  height: var(--header);
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+
+/* The page uses 85% of the space between the sidebar and the panel. This is
+   the 7.5% left of it, so the search box lines up with the page. */
+.search {
+  flex: 1;
+  padding-left: calc((100% - var(--panel)) * 0.075);
+}
+
+.tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: var(--panel);
+  padding-right: 14px;
+}
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  grid-area: 1 / 1 / -1 / auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  height: 100dvh;
+  padding: 18px 10px 10px;
+  overflow-y: auto;
+  border-right: 1px solid var(--line);
+}
+
+.logo {
+  align-self: flex-start;
+  margin-left: 8px;
+}
+
+.nav {
+  display: grid;
+  gap: 2px;
+}
+
+.navItem,
+.tab {
+  position: relative;
+  isolation: isolate;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.navItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 5px 12px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.navItem:hover {
+  background: var(--hover);
+}
+
+/* The slanted amber band from the logo marks the page you are on. It is used
+   for nothing else in the signed-in app. */
+.navItem[aria-current="page"],
+.tab[aria-current="page"] {
+  color: var(--ink);
+}
+
+.navItem[aria-current="page"] {
+  background: none;
+}
+
+.navItem[aria-current="page"]::before,
+.tab[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  border-radius: 8px;
+  background: var(--amber);
+  transform: skewX(-14deg);
+}
+
+.navItem[aria-current="page"]::before {
+  inset: 0 5px;
+}
+
+.feeds {
+  flex: 1;
+}
+
+.feeds h2 {
+  margin: 0 12px 4px;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.sidebarFoot {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.sidebarFoot .navItem {
+  flex: 1;
+}
+
+.main {
+  justify-self: center;
+  width: 85%;
+  padding: 22px 0 48px;
+  outline: none;
+}
+
+@media (min-width: 861px) {
+  .collapsed {
+    --sidebar: 4rem;
+  }
+
+  .collapsed .sidebar {
+    align-items: center;
+    padding-inline: 12px;
+  }
+
+  .collapsed .logo,
+  .collapsed .feeds {
+    display: none;
+  }
+
+  .collapsed .navItem {
+    padding: 8px 10px;
+  }
+
+  .collapsed .navItem span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .collapsed .navItem[aria-current="page"]::before {
+    inset: 0;
+  }
+
+  .collapsed .sidebarFoot {
+    flex-direction: column;
+    margin-top: auto;
+  }
+}
+
+@media (max-width: 860px) {
+  .shell {
+    display: block;
+  }
+
+  .sidebar {
+    display: none;
+  }
+
+  .phoneOnly {
+    display: inline-grid;
+  }
+
+  .topBar {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    height: auto;
+    padding: 4px 8px 4px 16px;
+  }
+
+  .tools {
+    padding: 0;
+  }
+
+  .search {
+    display: none;
+  }
+
+  /* On the search page the box gets a row of its own. */
+  .searching {
+    display: block;
+    flex-basis: 100%;
+    order: 1;
+    padding: 4px 8px 8px 0;
+  }
+
+  .main {
+    width: auto;
+    max-width: 40rem;
+    margin-inline: auto;
+    padding: 16px 16px calc(80px + env(safe-area-inset-bottom));
+  }
+
+  .tabs {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 5;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+  }
+
+  .tab {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 3px;
+    min-height: 46px;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .tab[aria-current="page"]::before {
+    inset: 0 6px;
+  }
+}
